@@ -90,11 +90,15 @@ router.use((_, res, next) => {
     return next()
 })
 
-router.get("/guildInfo", async (req, res) => {
+router.get("/guildInfo", (req, res) => {
     if (!guildInfoCache) return res.status(503).json({ error: "Service Unavailable" })
 
-    const guildInfo = req.query.r ? Object.keys(guildInfoCache)
-        .filter((key) => req.query.r.split(",").includes(key))
+    const { r } = req.query
+    if (r !== undefined && typeof r !== "string") return res.status(400).json({ error: "Query parameter r must be a string" })
+
+    const requestedKeys = r ? r.split(",") : null
+    const guildInfo = requestedKeys ? Object.keys(guildInfoCache)
+        .filter((key) => requestedKeys.includes(key))
         .reduce((obj, key) => (Object.assign(obj, { [key]: guildInfoCache[key] })), {}) : guildInfoCache
 
     return res.json(guildInfo)
